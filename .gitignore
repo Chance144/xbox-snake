@@ -1,0 +1,23 @@
+# Godot
+.godot/
+*.translation
+
+# Exports and packages
+export/
+dist/
+*.pck
+*.msix
+*.appx
+*.appxbundle
+*.msixbundle
+
+# Signing material — never commit private keys or certificates
+*.pfx
+*.p12
+*.cer
+*.pem
+*.key
+
+# OS
+.DS_Store
+Thumbs.db
