@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux-test:
+    name: Linux tests and export check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.1
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/godot.zip \
+            https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
+          unzip -o /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7.1-stable_linux.x86_64
+          echo "GODOT=/tmp/godot/Godot_v4.7.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+          /tmp/godot/Godot_v4.7.1-stable_linux.x86_64 --version
+
+      - name: Headless import
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --import
+
+      - name: Run logic tests
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . -s res://tests/test_snake_logic.gd
+
+      - name: Headless pack export sanity check
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/export
+          # Pack export does not need a platform template binary.
+          "$GODOT" --headless --path . --export-pack "Linux" /tmp/export/game.pck
+          test -s /tmp/export/game.pck
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("/tmp/export/game.pck").read_bytes()[:4]
+          assert data == b"GDPC", data
+          print("game.pck looks valid:", Path("/tmp/export/game.pck").stat().st_size, "bytes")
+          PY
